@@ -1,16 +1,16 @@
-### Overview
+### [Overview](https://github.com/emexlabs/WearableIntelligenceSystem/wiki)
 - Architecture
-### ASP
+### [Android Smart Phone - ASP](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/ASP---Android-Smart-Phone)
 - Hardware
 - Install
 - Build
 - Architecture
-### ASG
+### [Android Smart Glasses - ASG](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/ASG---Android-Smart-Glasses)
 - Hardware
 - Install
 - Build
 - Architecture
-### GLBOX
+### [Cloud Server GNU/Linux Box - GLBOX](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/GLBOX-GNU-Linux-Box---Linux-Cloud-Server,-SBC,-Laptop,-etc)
 - Hardware
 - Install
 - Build
