@@ -204,7 +204,7 @@ This is a WIP. Detect/classify/recognise the scene/location/place from POV video
 
 Keras-VGG16-places365/ is the places365 system converted to a tensorflowlite model for our WearableAI graph that is currently running on the ASP
 
-# Android Smart Glasses - ASG
+# ASG - Android Smart Glasses
 
 This app runs on Android Smart Glasses (ASG). It's designed to be able to work on any pair of Android smart glasses. See [Officially Supported Smart Glasses](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/Home#Officially-Supported-Smart-Glasses) for officially supported hardware.
 
@@ -224,7 +224,7 @@ This setup depends on your hardware. There is usually a similar method for all A
 1. Go to "Settings" -> "System" -> "About" -> "Device Info" -> (swipe forward ten times)
 2. Go to "Settings" -> "System" -> "Dev Options" -> "USB Debugging" -> (turn this on)
 
-# GNU/Linux Box - GLBOX
+# GLBOX - GNU/Linux Box
 
 There is already a publicly acessable GLBOX running at https://wis.emexwearables.com/api. You only need to follow these steps if you want to use your own server.
 
