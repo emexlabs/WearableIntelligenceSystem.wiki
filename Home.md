@@ -8,19 +8,15 @@ This is mainly written for developers and researchers. If you just want to use t
 
 If you read through this and can't find an answer to your question, please [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues).
 
-### What This Is
-
-Checkout the main [README](https://github.com/emexlabs/WearableIntelligenceSystem) for a high level view of what the system is and what it's trying to accomplish.
-
-As a user, the Wearable Intelligence System is the homepage for your smart glasses, with tons of built-in smart glasses apps, always available HUD information, and the ability to launch any third party app, all with voice control. It's an answer to the problem that there is good smart glasses hardware being released but no useful apps to use, easy way to control the device, or simple way to develop applications for these glasses. It's also an attempt at an egocentric operation system (OS), an OS which needs to work very differently because of the form factor, interface, and use cases that wearable applications demand.
-
 # Getting Started
 
-Ok, if you're here, you've already read the [README](https://github.com/emexlabs/WearableIntelligenceSystem). You're a developer, industry, start-up, or otherwise super user that doesn't just want the stock system.
+The Wearable Intelligence System is a smart glasses home page and suite of powerful applications for users. But, you already know that from the [README](https://github.com/emexlabs/WearableIntelligenceSystem).
 
-If you are planning on making changes to the system, you'll need some basic knowledge of Android and Android Studio. If you've never used Android Studio before, we recommend you go run through [this tutorial](https://developer.android.com/codelabs/build-your-first-android-app#0) and then come back.  
+**As a developer**, the WIS represents a better way to develop applications for smart glasses. There are so many things to get right in a successful smart glasses application (including phone connection, voice transcription, sensor access, voice control, UI, edge AI, etc.) that building even simple apps for smart glasses can be difficult and time-consuming. The WIS has done a lot of the tough legwork for smart glasses development, allowing you to focus on building your app. It's also a step towards an egocentric operation system (OS), an OS which needs to work very differently because of the form factor, interface, and use cases that wearable applications demand.
 
-If you are planning on running your own server, too, you'll need knowledge of Unix/Linux command line, web servers (Apache/Nginx), and Python. None of this is very complex or hard to learn, but you'll need some basic background to build it. If that's an issue, never fear, you can just use the [Emex Labs](https://emexwearables.com) backend, which is already setup and ready to go.  
+Checkout the main [README](https://github.com/emexlabs/WearableIntelligenceSystem) for a high level view of what the system is, what it's trying to accomplish, and how it helps users.
+
+Ok, if you're here, you've already read the [README](https://github.com/emexlabs/WearableIntelligenceSystem). You're a developer, industry, start-up, or otherwise super user that wants to upgrade or modify the system in some way. If so, you or your team will need some basic knowledge of Android and Android Studio. If you've never used Android/Android Studio before, we recommend you go run through [this tutorial](https://developer.android.com/codelabs/build-your-first-android-app#0) first.  
 
 Finally, if you upgrade the system in any way, **please** consider making a pull request, so everyone else can benefit from that change, too.  
 
