@@ -8,6 +8,7 @@ This is mainly written for developers and researchers. If you just want to use t
 
 If you read through this and can't find an answer to your question, please [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues).
 
+<a name="link-getting-started"></a>
 # Getting Started
 
 The Wearable Intelligence System is a smart glasses home page and suite of powerful applications for users. But, you already know that from the [README](https://github.com/emexlabs/WearableIntelligenceSystem).
@@ -85,6 +86,7 @@ git submodule update --init --recursive #clone submodules
 5. [Install and run the GLBOX](#build-and-install-glbox)
 6. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
+<a name="link-architecture"></a>
 # Architecture
 
 The system is architected such that the ASG is treated as only an input/output device. The ASG receives human input and sensor input and sends all of that data immediately to the ASP. The ASP then processes and saves the data. Outputs from data processing (commands, insights, events, etc.) are then passed from the ASP to the ASG, and the ASG displays that info to the user. Thus, the ASG is running as little computation as possible.
