@@ -103,36 +103,38 @@ Instead of calling functions directly, which requires passing many objects aroun
 
 ### Codebase Overview
 ##### ASP
-`MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
-`WearableAiAspService.java` - where connection to the ASG starts and all processing happens. This launches connections, moves data around, run processing and stays alive in the background.
-`ASGRepresentative.java` - a system that communicates with the ASG
-`GLBOXRepresentative.java` - a system that communicates with the GLBOX
-`comms/` - handle all communications like WiFi and Bluetooth
-`comms/AudioSystem.java` - handles decrypting encrypted audio
-`speechrecognition/` - handles transcribing speech
-`voicecommand/` - handle the voice command parsing and generating tasks
-`nlp/` - handles Natural language processing (NLP) tasks
-`facialrecognition/` - runs processsing and saving of facial recognition data
-`ui/` - all the ui interactive fragments are here
-`database/` - handles saving and recall of data
-`utils/` - a number of utils to support file saving, common functions, etc.
+- `MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
+- `WearableAiAspService.java` - where connection to the ASG starts and all processing happens. This launches connections, moves data around, run processing and stays alive in the background.
+- `ASGRepresentative.java` - a system that communicates with the ASG
+- `GLBOXRepresentative.java` - a system that communicates with the GLBOX
+- `comms/` - handle all communications like WiFi and Bluetooth
+- `comms/AudioSystem.java` - handles decrypting encrypted audio
+- `speechrecognition/` - handles transcribing speech
+- `voicecommand/` - handle the voice command parsing and generating tasks
+- `nlp/` - handles Natural language processing (NLP) tasks
+- `facialrecognition/` - runs processsing and saving of facial recognition data
+- `ui/` - all the ui interactive fragments are here
+- `database/` - handles saving and recall of data
+- `utils/` - a number of utils to support file saving, common functions, etc.
 
 ##### ASG
-`MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
-`WearableAiAspService.java` - where connection to the ASP starts, and data is passed from the ASP to the ASG UI at `MainActivity.java`
-`comms/` - handle all communications like WiFi and Bluetooth
-`sensors/` - handle all sensors like Microphone, EEG, etc.
-`utils/` - a number of utils to support file saving, common functions, etc.
+- `MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
+- `WearableAiAspService.java` - where connection to the ASP starts, and data is passed from the ASP to the ASG UI at `MainActivity.java`
+- `comms/` - handle all communications like WiFi and Bluetooth
+- `sensors/` - handle all sensors like Microphone, EEG, etc.
+- `utils/` - a number of utils to support file saving, common functions, etc.
 
 ##### GLBOX
-`main_webserver.py` - main system which runs the web server
-`api/` - all of the API endpoints
+- `main_webserver.py` - main system which runs the web server
+- `api/` - all of the REST API endpoints
+- `main_tools.py` - a helper class that contains top level functionality that classes in `/api` can call and utilizes lower level functions in - `utils/`
+- `utils/` - a bunch of supporting function, classes, and API keys
 
 ### Voice Commands
 
 For a list of all the voice commands, see the [README Voice Commands section](https://github.com/emexlabs/WearableIntelligenceSystem#voice-commands).
 
-The voice command system runs entirely on the ASP. Audio is received from the ASG and transcribed on the ASG (see [Speech Recognition / ASR / Transcription](#speech-recognition-/-asr-/-transcription). The voice transcripts are then sent to the Voice Command system on the ASP for processing and throwing off commands.
+The voice command system runs entirely on the ASP. Audio is received from the ASG and transcribed on the ASG (see [Speech Recognition](#speech-recognition). The voice transcripts are then sent to the Voice Command system on the ASP for processing and throwing off commands.
 
 - `voicecommand/VoiceCommandServer.java` is the top level system which receives transcripts, parses wake words, parses commands, and runs voice commands.
 - `voicecommand/VoiceCommand.java` is the interface that all voice commands implement.
@@ -144,7 +146,7 @@ The voice command system runs entirely on the ASP. Audio is received from the AS
 2. Modify the wakeWords list, commandList, commandName, and run functions to perform the function you wish. Remember, the system uses an rxjava event bus, so don't write the business logic in the command, just send off an event/message on the event bus so the appropriate subsystem can run the actual functionality. If that isn't clear, go reread [Architecture](#architecture).
 3. Add your new command to the list of live commands in the `voicecommands/VoiceCommand.java` `voiceCommand` list.
 
-### Speech Recognition / ASR / Transcription
+### Speech Recognition
 
 We use [Vosk](https://github.com/alphacep/vosk-api) for automatic speech recognition (ASR). This is because the system is high accuracy, runs locally on Android, and is almost completely open source. The audio data is streamed from the ASG microphone (connected Bluetooth SCO microphone) to the ASP, where's it transcribed by Vosk.
 
@@ -156,7 +158,7 @@ Vosk Speech recognition system - `android_smart_phone/.../speechrecognition/Spee
 
 We use the main Vosk android model: `vosk-model-small-en-us-0.15` included as a dependency in the app.  
 
-However we have successfully tested using both `vosk-model-en-us-0.22` and `vosk-model-en-us-0.22-lgraph`. The problem with `vosk-model-en-us-0.22` is that it makes the build time ~10 minutes because it's so large, which is unreasonable. For now we will use `vosk-model-en-us-0.22-lgraph`, and later we will change the system to automatically download `vosk-model-en-us-0.22` from our server so the model doesn't have to be packed into the APK, but we can get the best recognition possible. We may also want to give users option on which to use, as older/slow devices may have a hard time with the month 2Gb+ model that is `vosk-model-en-us-0.22`.
+However we have successfully tested using both `vosk-model-en-us-0.22` and `vosk-model-en-us-0.22-lgraph`. The problem with `vosk-model-en-us-0.22` is that it makes the build time ~10 minutes because it's so large, which is unreasonable, and it lags behind except on the most powerful ASPs (older chipsets can't keep up). For now we will use the standard model, with a future interest in upgrading the model, especially for far field, conversational voice recognition.
 
 In case it wasn't clear - **all speech recognition runs locally, with no audio streamed over the internet**.
 
@@ -172,7 +174,7 @@ Open, build, and run the app in `main/` from Android Studio, just like any other
 
 #### Mediapipe AAR
 
-The mediapipe library is how we run AIML on the edge. Since we just moved to Gradle/Android-Studio and Mediapipe is in Bazel, we still need to either convert the Mediapipe system to an AAR we build in Bazel and import in the main Gradle app, or deprecate the mediapipe system. Below is how to build the MediaPipe system:
+Not currently working with the latest master since we switched to Gradle. The mediapipe library is how we run AIML on the edge. Since we just moved to Gradle/Android-Studio and Mediapipe is in Bazel, we still need to either convert the Mediapipe system to an AAR we build in Bazel and import in the main Gradle app, or deprecate the mediapipe system. Below is how to build the MediaPipe system:
 
 1. Follow these instructions to setup Bazel and MediaPipe: https://google.github.io/mediapipe/getting_started/android.html (including the external link on this page on how to install MediaPipe)
     - don't forget to follow these instructions on that same page: https://google.github.io/mediapipe/getting_started/install.html
@@ -188,9 +190,7 @@ bazel build -c opt --config=android_arm64 --java_runtime_version=1.8 --noincreme
 ```
 
 ### Autociter - temporary note
-For right now, the number we send references to is hardcoded in nlp/WearableReferencerAutocite.java. Change the line that says "PUT NUMBER HERE" to contain the phone number you wish to send to. This will soon be changed to be user-supplied value in the ASP ui.
-
-Further, for now, to add references to your database, update the Csv in assets/assets/wearable_referencer_references.csv. This also will be moved to a user-facing ui shortly.
+For now, to add references to your database, update the CSV in ASP application `assets/wearable_referencer_references.csv`. This also will be moved to a user-facing UI shortly.
 
 ### Edge AIML -  Wearable AI Pipeline - Mediapipe
 
@@ -212,13 +212,13 @@ This app runs on Android Smart Glasses (ASG). It's designed to be able to work o
 
 `android_smart_glasses/main` is the main Android application to run on the ASG.
 
-Open `android_smart_glasses/main` in Android studio. Use Android Studio to build + run + upload to glasses + edit in Android Studio.
+Open `android_smart_glasses/main` in Android studio. Setup the ASG USB debugging (see below). Use Android Studio to build + run + upload to glasses + edit in Android Studio.
 
-#### Android Smart Glasses Setup
+#### Android Smart Glasses USB Debugging
 
 In order to install the application from Android Studio to your ASG, you need to enable USB debugging on the ASG.   
 
-This setup depends on your hardware. There is usually a similar method for all Android devices, with slights differences between hardware.
+This setup depends on your hardware. There is usually a similar method for all Android devices, with slight differences between hardware.
 
 ##### Vuzix Blade 
 1. Go to "Settings" -> "System" -> "About" -> "Device Info" -> (swipe forward ten times)
@@ -250,7 +250,7 @@ git submodule update --init --recursive #clone submodules
 9. Setup [Microsoft Azure](https://azure.microsoft.com/en-ca/) to allow Bing search API, get the key and paste just the key string in `./utils/azure_key.txt`. This is needed, for now, for Visual Search
 10. Run `main_webserver.py`
 
-If you follow the above steps above, follow the steps in the main README (connect GLBOX and ASG to ASP hotspot), and run Android apps on the ASG and ASP, you will be running the WIS on a local server. You must follow the below [Deploy](#deploy-glbox) steps to deploy this to the internet.
+If you follow the above steps above, follow the steps in the main README (connect ASG to ASP hotspot), and run Android apps on the ASG and ASP, you will be running the WIS on a local server. You must follow the below [Deploy](#deploy-glbox) steps to deploy this to the internet.
 
 ### Deploy GLBOX
 
@@ -267,7 +267,7 @@ sudo ln /etc/nginx/sites-available/wis_backend.conf /etc/nginx/sites-enabled/
 sudo ln /etc/nginx/sites-available/wis_ssl.conf /etc/nginx/sites-enabled/
 sudo systemctl restart nginx
 ```
-6. Setup the backend to run by setting up virtualenv and installing requirements (follow the [Install / Setup] above)
+6. Setup the backend to run by setting up virtualenv and installing requirements (follow the [Install / Setup](#build-and-install-glbox above)
 7. Copy the .service file from `gnu_linux_box/backend/deploy` to `/etc/systemd/system`
 8. Enable the service file with `sudo systemctl start wis_gunicorn && sudo systemctl enable wis_gunicorn`
 
