@@ -29,19 +29,19 @@ These abbreviations will be used _everywhere_, so read them twice.
 **GLBOX** - GNU/Linux 'Single Board Computer'/Laptop (just a regular old computer server)
 
 ### Required Devices/Hardware + Abbreviations
-You'll need at least two pieces of hardware (consumer electronics) in order to run the system. We have three abbreviations for these devices that we'll use throughout the documentation:  
+You'll need at two pieces of hardware to run the system:  
 
-1. (REQUIRED) **ASP** - Android Smart Phone, currently supporting Android 9+
-2. (REQUIRED) **ASG** - Android Smart Glasses, currently supporting Android 5.1 (version update coming soon)
-3. (OPTIONAL) **GLBOX** - GNU/Linux Box, a linux laptop, single board computer, or cloud server
+1. **ASP** - Android Smart Phone, currently supporting Android 9+
+2. **ASG** - Android Smart Glasses, currently supporting Android 5.1 (version update coming soon)
 
 ##### Officially Supported Smart Glasses
+
 Vuzix Blade - Supported
 Nreal Light - In development
-Vuzix Shield - 
+Vuzix Shield - Coming Soon
 Epson Moverio BT200 - Previously supported, may still work
 
-If you device isn't supported, [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues) and we will work towards supporting it.
+If you device isn't supported, [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues) and we may be able to support it.
 
 ### Install
 ##### User / Industry / Researcher Install
@@ -72,7 +72,7 @@ git submodule update --init --recursive #clone submodules
 3. [Setup and build the ASP app with Android Studio]()
 4. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
-##### 2. Developer+ Install
+##### 3. Developer+ Install
 
 1. Clone this repo:
 ```
@@ -85,100 +85,46 @@ git submodule update --init --recursive #clone submodules
 5. [Install and run the GLBOX]()
 6. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
-## Voice Commands
- 
-## Technical Description
+# Architecture
 
-This system provides the foundation for a wearable computing suite consisting of connected Android Smart Glasses (ASG), Android Smart Phone (ASP) and a GNU/Linux box (GLBOX).
+For a number of reasons, the system is architected such that the ASG is treated as only an input/output device. The ASG receives human input and sensor input and sends all of that data immediately to the ASP. The ASP then processes and saves the data. Outputs from data processing (commands, insights, events, etc.) are then passed from the ASP to the ASG, and the ASG displays that info to the user. Thus, the ASG is running as little computation as possible. We hope one day to run all processing on the ASG, but due to computational, thermal, and power limitations, it's not reasonable to do yet.
 
-The ASG acts as wearable sensors (camera, microphone, etc.) and wearable display (waveguides, birdbath, etc.). The ASP is running a server which the ASG connects to and streams POV camera video over Wifi. The ASP also is running a MediaPipe machine learning pipeline on incoming sensory data. The GLBOX also connects to the ASG using a TCP socket and it handles transcription, voice command, and programmatic control of the ASG from within a Linux development environment.
+There is also a cloud server. Due to data bandwidth limits (e.g. 2Gb/month ISP data plan) streaming video and audio all the time to a backend is not possible. The backend handles functionality that is best suited to run on the cloud (mostly third party API calls that require an external key) and will be expanded in the future to include a web interface.
 
-## Install / Setup
+### Comms/Events/Data
 
-#### **Please see the "Subcomponents" section for more details on how to complete each step.**
+In order to remain modular and decoupled with such a large and fast-changing system, the system uses JSON IPC between the ASP and ASG.
 
-2. Turn on the WiFi hotspot on the ASP.
-3. Connect the GLBOX and ASG to the ASP WiFi hotspot.
-4. Start the life_live_captions Python server on the GLBOX.
-5. Start the Mobile Compute app on the ASP.
-6. Start the smart glasses app on the ASG.
+Data and function calls are passed around the application on an _event bus_. Right now, we are using RXJAVA as the event bus, with our own custom parsing, and all event keys can be found in `/commes/MessageTypes.java`.
 
-## System Components  
+Instead of calling functions directly, which requires passing many objects around and becomes too complex with a big system like this, we only pass around the "dataObservable" rxjava object, which handles sending data and triggering messages anywhere in the app. These events are multicast, so multiple different systems can respond to the same message.
 
-### GNU/Linux Box
+* Soon, we'll move RXJAVA to Android EventBus
 
-1. Follow *Setup* in gnu_linux_box/glbox_main_app/README.md
-2. Activate virtualenv and launch app
+### Codebase Overview
+##### ASP
+`MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
+`WearableAiAspService.java` - where connection to the ASG starts and all processing happens. This launches connections, moves data around, run processing and stays alive in the background.
+`ASGRepresentative.java` - a system that communicates with the ASG
+`GLBOXRepresentative.java` - a system that communicates with the GLBOX
 
-```
-cd gnu_linux_box
-source venv/bin/activate #activate virtualenv
-python3 main.py
-```
+### Voice Commands
 
-The GLBOX (GNU/Linux Box (a computer running a GNU/Linux distribution operation system)) is part of the the Wearable Intelligence System that handles transcription, running commands, and saving memories.
+For a list of all the voice commands, see the [README Voice Commands section](https://github.com/emexlabs/WearableIntelligenceSystem#voice-commands).
 
-Live Linux programmatic control of Android smart glasses running the Wearable Intelligence System app.
+The voice command system runs entirely on the ASP. Audio is received from the ASG and transcribed on the ASG (see [Speech Recognition / ASR / Transcription](#speech-recognition-/-asr-/-transcription). The voice transcripts are then sent to the Voice Command system on the ASP for processing and throwing off commands.
 
-Run this on any laptop or single-board-computer running GNU/Linux.
+- `voicecommand/VoiceCommandServer.java` is the top level system which receives transcripts, parses wake words, parses commands, and runs voice commands.
+- `voicecommand/VoiceCommand.java` is the interface that all voice commands implement.
+- The other files in `voicecommand/` implement individual voice commands.
 
-### Android Smart Glasses
+##### Add a new voice command
 
-1. Open android_smart_glasses/smart_glasses_app Android app in Android studio.
-2. Plug in Android Smart Glasses and build + flash to device using Android Studio.
+1. Copy one of the existing voice commands to a new file name and class name.
+2. Modify the wakeWords list, commandList, commandName, and run functions to perform the function you wish. Remember, the system uses an rxjava event bus, so don't write the business logic in the command, just send off an event/message on the event bus so the appropriate subsystem can run the actual functionality. If that isn't clear, go reread [Architecture](#architecture).
+3. Add your new command to the list of live commands in the `voicecommands/VoiceCommand.java` `voiceCommand` list.
 
-The latest system is developed on a Vuzix Blade 1.5.
-
-Running on another pair of Android AR/MR glasses could work without issue or porting could happen in 48 hours if the hardware is supplied.
-
-### Android Smart Phone
-
-1. Follow commands here to setup MediaPipe: <https://google.github.io/mediapipe/getting_started/install.html#installing-on-debian-and-ubuntu>
-2. 
-Run the following commands to build and run the app for the ASP:
-```
-cd android_smart_phone/mediapipe
-./build_single_android.sh mediapipe/examples/android/src/java/com/google/mediapipe/apps/wearableai
-```
-3. Run the android_smart_phone/mobile_compute_app on any modern-ish Android smart phone (a good CPU/GPU is reccomended for MediaPipe graph) that can make a WiFi hotspot.
-
-## Voice Commands
-
-All voice commands must be preceded by a `wakeword`. A `wakeword` is any word you choose to "wake up" the system and start listening to commands, commands will only be run if they follow a wakeword. Set your own wakeword by adding it to wakewords.txt, or just use an existing `wakeword` from wakewords.txt.  Choose a `wakeword` that the Speech-To-Text system can reliably recognize.
-
-`ask Wolfram <query>` - ask Wolfram Alpha a natural language <query>  
- 
-`add wake word <wakeword>` - add a new <wake word> to wakewords.txt  
- 
-`save speech` - save the transcribed speech to a file. This can be used to save ideas, thoughts, notes, reminders, etc.  
- 
-`switch mode <arg>` - switch the current mode of the smart glasses app.  
-Currently available modes:  
-- live life captions
-- blank screen
-- social mode
- 
- ## Modes
- 
- ### Live Life Captions
- 
- Closed captions of everything you and those around you say. Live view of commands and commmand output. Nouns in transcripts are highlighted. Soon to be extended to give definition, summary, encylopedia, and NLP functionalities.
- 
- ### Social Mode
- 
- A social-emotional intelligence tool to be used in social situations. Live metrics about the social environment (eye-contact, facial emotion, high-level psychological metrics (e.g. stress, confidence, etc.)) overlaid on the users vision. Soon to extended with facial recognition (tie in to memory stream "Personal Person Database"), amalgamation (combine social information about everyone in the room), more metrics (drowsiness, believability (both ways), interest, etc.).
- 
- ### Blank Mode
- 
- Blanks out the screen, sleep mode.
-
-## Demonstrate / Screen Share / Screen Mirror
-To show your ASG or ASP screen to others (e.g. over video chat with "share screen") you can open a window on your computer that will mirror the ASG or ASP display. The steps to do so are:  
-
-1. Install `scrcpy`: https://github.com/Genymobile/scrcpy
-2. Run `scrcpy`
-
-## Speech Recognition / ASR / Transcription
+### Speech Recognition / ASR / Transcription
 
 We use [Vosk](https://github.com/alphacep/vosk-api) for automatic speech recognition (ASR). This is because the system is high accuracy, runs locally on Android, and is almost completely open source. The audio data is streamed from the ASG microphone (connected Bluetooth SCO microphone) to the ASP, where's it transcribed by Vosk.
 
@@ -186,7 +132,7 @@ Audio streaming from ASG - `android_smart_glasses/.../AudioSystem.java`
 Audio receiving on ASP - `android_smart_phone/.../comms/AudioSystem.java`  
 Vosk Speech recognition system - `android_smart_phone/.../speechrecognition/SpeechRecVosk.java`
 
-#### Vosk Model
+##### Vosk Model
 
 We use the main Vosk android model: `vosk-model-small-en-us-0.15` included as a dependency in the app.  
 
@@ -198,7 +144,7 @@ In case it wasn't clear - **all speech recognition runs locally, with no audio s
 
 This app runs on any Android 9+ smart phone. We recommend significant computing power for the ASP, something like a Snapdragon 855+ or better, and something that supports WiFi sharing.
 
-## Build
+### Build
 `android_smart_phone/main/` is the main Android application. Open and run this in Android Studio
 
 mediapipe/ is the mobile/edge AIML system, which is a (stickied) fork of the Google MediaPipe library and Android example program. The holistic android app and holisitic graph have been extended to include a number of new neural networks and processes. 
@@ -208,13 +154,15 @@ If you want to edit mediapipe library, go here: `mediapipe/`
 
 You can either use the officially released APK (on Github or <emexwearables.com>) or build your own locally after following the instructions in the main README.md and then the instruction below:
 
-## Install and build
+### Install and build
 
-### Main Application
+#### Main Application
 
 Open, build, and run the app in `main/` from Android Studio, just like any other Android app.
 
-### Mediapipe AAR
+#### Mediapipe AAR
+
+The mediapipe library is how we run AIML on the edge. Since we just moved to Gradle/Android-Studio and Mediapipe is in Bazel, we still need to either convert the Mediapipe system to an AAR we build in Bazel and import in the main Gradle app, or deprecate the mediapipe system. Below is how to build the MediaPipe system:
 
 1. Follow these instructions to setup Bazel and MediaPipe: https://google.github.io/mediapipe/getting_started/android.html (including the external link on this page on how to install MediaPipe)
     - don't forget to follow these instructions on that same page: https://google.github.io/mediapipe/getting_started/install.html
@@ -229,47 +177,20 @@ bazel build -c opt --config=android_arm64 --java_runtime_version=1.8 --noincreme
 bazel build -c opt --config=android_arm64 --java_runtime_version=1.8 --noincremental_dexing --verbose_failures --fetch=false mediapipe/examples/android/src/java/com/google/mediapipe/apps/wearableai:wearableai;
 ```
 
-## Architecture
-
-The system uses JSON IPC between the ASP and ASG.
-
-#### Files
-`MainActivity.java` - in charge of the UI, launching the background service
-`WearableAiAspService.java` - where everything happens. This launches connections, moves data around, and stays alive in the background.
-`ASGRepresentative.java` - a system that communicates with the ASG
-`GLBOXRepresentative.java` - a system that communicates with the GLBOX
-
-#### Comms/Events/Data
-
-Data and function calls are passed around the application on an _event bus_. Right now, we are using RXJAVA as the event bus, with our own custom parsing, and all event keys can be found in `/commes/MessageTypes.java`.
-
-Instead of calling functions directly, which requires passing many objects around and becomes too complex with a big system like this, we only pass around the "dataObservable" rxjava object, which handles sending data and triggering messages anywhere in the app. These events are multicast, so multiple different systems can respond to the same message.
-
-* Soon, we'll move RXJAVA to Android EventBus
-
 ### Autociter - temporary note
 For right now, the number we send references to is hardcoded in nlp/WearableReferencerAutocite.java. Change the line that says "PUT NUMBER HERE" to contain the phone number you wish to send to. This will soon be changed to be user-supplied value in the ASP ui.
 
 Further, for now, to add references to your database, update the Csv in assets/assets/wearable_referencer_references.csv. This also will be moved to a user-facing ui shortly.
- 
-### Note / WARNING
 
-There may be some issues with hard links to Android Studio executables in some Bazel configs in main/ app. We are working on making everything easy for dev setup, but if you get weird errors on running the above command, try to change hard links to point to your android studio/android sdk/android ndk, then make an issue on Github or reach out to cayden@emexwearables.com
+### Edge AIML -  Wearable AI Pipeline - Mediapipe
 
-## Speech Recognition / ASR / Vosk
+This is how we run a number of different machine learning models, on the edge, all at the same time, using the ASP's GPU. This system makes it easier to add new models and possible to cascade models which run inference on the output of models higher in the perception pipeline.
 
-We are using the vosk-api for local speech recognition.
+To do so, we us [Google MediaPipe](https://github.com/google/mediapipe), which is way to define intelligence graphs ("perception pipelines") which take input, do intelligence processing (by creating flow of data between machine learning models and hard coded functions known as "Calculators"). This app is built on the Google MediaPipe even though ./main/ is not currently tracking Google MediaPipe repo. In the future, if we want to pull in new work from the main MediaPipe repository, we will set things up again to track Google Mediapipe.
 
-Since we use our own model, we have our own android library with an assets folder that holds the model, and we import that android library as a dependency in our main app.
+### Places / Scene Classification
 
-
-## Wearable AI Pipeline
-
-[Google MediaPipe](https://github.com/google/mediapipe) is way to define intellgience graphs ("perception pipelines") which take input, do intelligence processing (by creating flow of data between machine learning models and hard coded functions known as "Calculators"). This app is built on the Google MediaPipe even though ./main/ is not currently tracking Google MediaPipe repo. In the future, if we want to pull in new work from the main MediaPipe repository, we will set things up again to track Google Mediapipe.
-
-## Places / Scene Classification
-
-This is a WIP. Detect/classify/recognize the scene/location/place from POV video.
+This is a WIP. Detect/classify/recognise the scene/location/place from POV video.
 
 Keras-VGG16-places365/ is the places365 system converted to a tensorflowlite model for our WearableAI graph that is currently running on the ASP
 
@@ -300,42 +221,10 @@ There is already a publicly acessable GLBOX running at https://wis.emexwearables
 This is simply a cloud server, running Flask (a Python HTTP server) with Flask-Restful for API handling.
 
 There are two main things:
-`main_webserver.py` - the main web server which runs function for the mobile computer  
-`main_socket.py` - this is being deprecated, but it contains a lot of the fundamental system that we are moving to the web server
+- `main_webserver.py` - the main web server which runs function for the mobile computer  
+- (DEPRECATED) `main_socket.py` - this is being deprecated, but it contains a lot of the fundamental system that we are moving to the web server
 
-### SETUP
-
-1. Clone this repo
-2. Make a virtualenv
-3. `sudo apt install portaudio19-dev python3-pyaudio #for ubuntu 20/21`
-4. Install requirements (`pip3 install -r requirements.txt`)
-5. Install spacy NLP artifact: `python3 -m spacy download en_core_web_trf`
-6. Make file `./utils/wolfram_api_key.txt` and paste your WolframOne App Id in there
-7. Setup GCP to allow Speech to Text, make credentials for it, and place your JSON credentials at `./utils/creds.json`
-8. Setup Microsoft Azure to allow Bing search API, get the key and paste just the key string in `./utils/azure_key.txt`
-9. CHANGE THE KEY IN key.txt TO YOUR PRIVATE AES KEY
-10. Run `main.py #dont do this without changing AES key in key.py`
-
-
-
-If you follow the above steps above, follow the steps in the main README (connect GLBOX and ASG to ASP hotspot), and run Android apps on the ASG and ASP, you will be running the WIS.
-
-## Software Engineering
-
-- make the main.py just start up our services, shared queueus, and run a loop looking for new thread to start
-    - should move `run_voice_command` into its own transcript/voice command processing class
-    - should move `run_server` and associated ASG code into an ASG class - abstract away socket stuff from main
-    - 
-
-- need some kind of way to synchronize state between GLBOX and ASG. Some commands should only work in a specific mode/state, and we don't record the mode in the GLBOX right now - maybe GLBOX should be in charge of the mode and the ASG will ask for current mode on start
-
-This has been thought through and attempted to make modular and customizable. However some things have become a bit too dependent (not modular enough.
-
-The overall layout with the main thread simply starting up queues and threads is good. The communication scheme is ok, and could be improved. The modularity is mostly there, but moving functions into their own classes to further classify/modularize will help just to simplify the layout. The asg_socket_server should become just the ASG object, and that itself should import an asg_socket_server which doesn't understand what it's sending, just handles connetion, reconnetion, sending raw data.
-
-None of these things are life and death and at some point it will be worthwhile to return to fix these things. For now, keep building on what we have, which is completely acceptable, and what this turns into will help us better understand the "perfect" way to structure in a few months time.
-
-# Install / Setup - GLBOX
+### Install / Setup - GLBOX
 
 1. Clone this repo:
 ```
@@ -355,7 +244,7 @@ If you follow the above steps above, follow the steps in the main README (connec
 
 ### Deploy GLBOX
 
-This is arbitrary, do what works best for your stack, whether that be Nginx, Apache, etc. However, a ready to go setup is provided in this repo, and the steps are:
+This setup is arbitrary, do what works best for your stack, whether that be Nginx, Apache, etc. However, a ready to go setup is provided in this repo, and the steps are:
 
 1. Setup a cloud connected Linux box (tested on Ubuntu 18 LTS AWS EC2) with a domain name or static IP that you can SSH into
 2. Install Nginx: `sudo apt-get install nginx`
@@ -372,7 +261,7 @@ sudo systemctl restart nginx
 7. Copy the .service file from `gnu_linux_box/backend/deploy` to `/etc/systemd/system`
 8. Enable the service file with `sudo systemctl start wis_gunicorn && sudo systemctl enable wis_gunicorn`
 
-### Testing Backend
+#### Testing Backend
 
 ##### Visual Search
 Change url and image location as required
@@ -386,6 +275,12 @@ Change url and query text as required
 ```
 curl -X POST -F "query=who's the president of the us" http://127.0.0.1:5000/natural_language_query -vvv
 ```
+
+# Demonstrate / Screen Share / Screen Mirror
+To show your ASG or ASP screen to others (e.g. over video chat with "share screen") you can open a window on your computer that will mirror the ASG or ASP display. The steps to do so are:  
+
+1. Install `scrcpy`: https://github.com/Genymobile/scrcpy
+2. Run `scrcpy`
 
 # Technical References / Technical Acknowledgements
 
