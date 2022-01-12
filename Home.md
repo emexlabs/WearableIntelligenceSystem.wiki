@@ -39,6 +39,14 @@ You'll need at least two pieces of hardware (consumer electronics) in order to r
 2. (REQUIRED) **ASG** - Android Smart Glasses, currently supporting Android 5.1 (version update coming soon)
 3. (OPTIONAL) **GLBOX** - GNU/Linux Box, a linux laptop, single board computer, or cloud server
 
+##### Officially Supported Smart Glasses
+Vuzix Blade - Supported
+Nreal Light - In development
+Vuzix Shield - 
+Epson Moverio BT200 - Previously supported, may still work
+
+If you device isn't supported, [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues) and we will work towards supporting it.
+
 ### Install
 ##### User / Industry / Researcher Install
 
@@ -69,6 +77,17 @@ git submodule update --init --recursive #clone submodules
 4. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
 ##### 2. Developer+ Install
+
+1. Clone this repo:
+```
+git clone git@github.com:emexlabs/WearableIntelligenceSystem.git #clone main repo
+git submodule update --init --recursive #clone submodules
+```
+2. [Setup and build the ASG app with Android Studio]()
+3. [Setup and build the ASP app with Android Studio]()
+4. Modify the ASP application at `comms/RestServerComms.java` and change the variable `serverUrl` to point to your GLBOX domain name or public IP address.
+5. [Install and run the GLBOX]()
+6. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
 ## Voice Commands
  
@@ -169,7 +188,13 @@ We use [Vosk](https://github.com/alphacep/vosk-api) for automatic speech recogni
 
 Audio streaming from ASG - `android_smart_glasses/.../AudioSystem.java`  
 Audio receiving on ASP - `android_smart_phone/.../comms/AudioSystem.java`  
-Vosk Speech recognition system - `android_smart_phone/.../speechrecognition/SpeechRecVosk.java`  
+Vosk Speech recognition system - `android_smart_phone/.../speechrecognition/SpeechRecVosk.java`
+
+#### Vosk Model
+
+We use the main Vosk android model: `vosk-model-small-en-us-0.15` included as a dependency in the app.  
+
+However we have successfully tested using both `vosk-model-en-us-0.22` and `vosk-model-en-us-0.22-lgraph`. The problem with `vosk-model-en-us-0.22` is that it makes the build time ~10 minutes because it's so large, which is unreasonable. For now we will use `vosk-model-en-us-0.22-lgraph`, and later we will change the system to automatically download `vosk-model-en-us-0.22` from our server so the model doesn't have to be packed into the APK, but we can get the best recognition possible. We may also want to give users option on which to use, as older/slow devices may have a hard time with the month 2Gb+ model that is `vosk-model-en-us-0.22`.
 
 In case it wasn't clear - **all speech recognition runs locally, with no audio streamed over the internet**.
 
@@ -241,33 +266,141 @@ We are using the vosk-api for local speech recognition.
 
 Since we use our own model, we have our own android library with an assets folder that holds the model, and we import that android library as a dependency in our main app.
 
-We can (obviously) use the main Vosk android model: `vosk-model-small-en-us-0.15`  
-However we have successfully tested using both `vosk-model-en-us-0.22` and `vosk-model-en-us-0.22-lgraph`. The problem with `vosk-model-en-us-0.22` is that it makes the build time ~10 minutes, which is unreasonable. For now we will use `vosk-model-en-us-0.22-lgraph`, and later we will change the system to automatically download `vosk-model-en-us-0.22` from our server so the model doesn't have to be packed into the APK, but we can get the best recognition possible. We may also want to give users option on which to use, as older/slow devices may have a hard time with the month 2Gb+ model that is `vosk-model-en-us-0.22`.
 
 ## Wearable AI Pipeline
 
 [Google MediaPipe](https://github.com/google/mediapipe) is way to define intellgience graphs ("perception pipelines") which take input, do intelligence processing (by creating flow of data between machine learning models and hard coded functions known as "Calculators"). This app is built on the Google MediaPipe even though ./main/ is not currently tracking Google MediaPipe repo. In the future, if we want to pull in new work from the main MediaPipe repository, we will set things up again to track Google Mediapipe.
 
-## Notes
+## Places / Scene Classification
+
+This is a WIP. Detect/classify/recognize the scene/location/place from POV video.
 
 Keras-VGG16-places365/ is the places365 system converted to a tensorflowlite model for our WearableAI graph that is currently running on the ASP
 
-## TODO
+# Android Smart Glasses - ASG
 
-- save face rec bounding box in database and in face encoding object 
-    - and display cropped face in face rec ui, so we can tag multiple multiple people
+This app runs on Android Smart Glasses (ASG). It's designed to be able to work on any pair of Android smart glasses. See [Officially Supported Smart Glasses](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/Home#Officially-Supported-Smart-Glasses) for officially supported hardware.
 
-## References / Acknowledgements
+### Build / Install / Setup
 
-- Build system taken from MediaPipe
+`android_smart_glasses/main` is the main Android application to run on the ASG.
+
+Open `android_smart_glasses/main` in Android studio. Use Android Studio to build + run + upload to glasses + edit in Android Studio.
+
+#### Android Smart Glasses Setup
+
+In order to install the application from Android Studio to your ASG, you need to enable USB debugging on the ASG.   
+
+This setup depends on your hardware. There is usually a similar method for all Android devices, with slights differences between hardware.
+
+##### Vuzix Blade 
+1. Go to "Settings" -> "System" -> "About" -> "Device Info" -> (swipe forward ten times)
+2. Go to "Settings" -> "System" -> "Dev Options" -> "USB Debugging" -> (turn this on)
+
+# GNU/Linux Box - GLBOX
+
+There is already a publicly acessable GLBOX running at https://wis.emexwearables.com/api. You only need to follow these steps if you want to use your own server.
+
+This is simply a cloud server, running Flask (a Python HTTP server) with Flask-Restful for API handling.
+
+There are two main things:
+`main_webserver.py` - the main web server which runs function for the mobile computer  
+`main_socket.py` - this is being deprecated, but it contains a lot of the fundamental system that we are moving to the web server
+
+### SETUP
+
+1. Clone this repo
+2. Make a virtualenv
+3. `sudo apt install portaudio19-dev python3-pyaudio #for ubuntu 20/21`
+4. Install requirements (`pip3 install -r requirements.txt`)
+5. Install spacy NLP artifact: `python3 -m spacy download en_core_web_trf`
+6. Make file `./utils/wolfram_api_key.txt` and paste your WolframOne App Id in there
+7. Setup GCP to allow Speech to Text, make credentials for it, and place your JSON credentials at `./utils/creds.json`
+8. Setup Microsoft Azure to allow Bing search API, get the key and paste just the key string in `./utils/azure_key.txt`
+9. CHANGE THE KEY IN key.txt TO YOUR PRIVATE AES KEY
+10. Run `main.py #dont do this without changing AES key in key.py`
+
+
+
+If you follow the above steps above, follow the steps in the main README (connect GLBOX and ASG to ASP hotspot), and run Android apps on the ASG and ASP, you will be running the WIS.
+
+## Software Engineering
+
+- make the main.py just start up our services, shared queueus, and run a loop looking for new thread to start
+    - should move `run_voice_command` into its own transcript/voice command processing class
+    - should move `run_server` and associated ASG code into an ASG class - abstract away socket stuff from main
+    - 
+
+- need some kind of way to synchronize state between GLBOX and ASG. Some commands should only work in a specific mode/state, and we don't record the mode in the GLBOX right now - maybe GLBOX should be in charge of the mode and the ASG will ask for current mode on start
+
+This has been thought through and attempted to make modular and customizable. However some things have become a bit too dependent (not modular enough.
+
+The overall layout with the main thread simply starting up queues and threads is good. The communication scheme is ok, and could be improved. The modularity is mostly there, but moving functions into their own classes to further classify/modularize will help just to simplify the layout. The asg_socket_server should become just the ASG object, and that itself should import an asg_socket_server which doesn't understand what it's sending, just handles connetion, reconnetion, sending raw data.
+
+None of these things are life and death and at some point it will be worthwhile to return to fix these things. For now, keep building on what we have, which is completely acceptable, and what this turns into will help us better understand the "perfect" way to structure in a few months time.
+
+# Install / Setup - GLBOX
+
+1. Clone this repo:
+```
+git clone git@github.com:emexlabs/WearableIntelligenceSystem.git #clone main repo
+git submodule update --init --recursive #clone submodules
+```
+2. cd to `/gnu_linux_box/backend`
+3. Make and activate a virtualenv. Example: `python3 -m virtualenv venv && source venv/bin/activate`
+4. Install requirements (`pip3 install -r requirements.txt`)
+6. Install spacy NLP artifact: `python3 -m spacy download en_core_web_sm`
+7. Make file `./utils/wolfram_api_key.txt` and paste your WolframOne App Id in there. If you don't have a WolframOne App Id, [make one here](https://www.wolframcloud.com/). This is, right now, required for natural language queries.
+8. (IGNORE UNLESS DEVELOPING WITH GOOGLE TRANSLATE OR GOOGLE SPEECH TO TEXT) Setup [GCP](https://cloud.google.com/gcp) to allow Speech to Text and Translation, make credentials for it, and place your JSON credentials at `./utils/creds.json`. This is used for speech to text and translation services.
+9. Setup [Microsoft Azure](https://azure.microsoft.com/en-ca/) to allow Bing search API, get the key and paste just the key string in `./utils/azure_key.txt`. This is needed, for now, for Visual Search
+10. Run `main_webserver.py`
+
+If you follow the above steps above, follow the steps in the main README (connect GLBOX and ASG to ASP hotspot), and run Android apps on the ASG and ASP, you will be running the WIS on a local server. You must follow the below [Deploy](#deploy-glbox) steps to deploy this to the internet.
+
+### Deploy GLBOX
+
+This is arbitrary, do what works best for your stack, whether that be Nginx, Apache, etc. However, a ready to go setup is provided in this repo, and the steps are:
+
+1. Setup a cloud connected Linux box (tested on Ubuntu 18 LTS AWS EC2) with a domain name or static IP that you can SSH into
+2. Install Nginx: `sudo apt-get install nginx`
+3. Enable Nginx: `sudo systemctl start nginx && sudo systemctl enable nginx`
+4. Clone the repo at `/var/www/html` and ensure permissions are properly set for `/var/www/html`: https://askubuntu.com/questions/767504/permissions-problems-with-var-www-html-and-my-own-home-directory-for-a-website
+5. Add the two .conf files at `gnu_linux_box/backend/deploy` to `/etc/nginx/site-available` and activate them with:
+```
+sudo rm /etc/nginx/sites-enabled/default
+sudo ln /etc/nginx/sites-available/wis_backend.conf /etc/nginx/sites-enabled/
+sudo ln /etc/nginx/sites-available/wis_ssl.conf /etc/nginx/sites-enabled/
+sudo systemctl restart nginx
+```
+6. Setup the backend to run by setting up virtualenv and installing requirements (follow the [Install / Setup] above)
+7. Copy the .service file from `gnu_linux_box/backend/deploy` to `/etc/systemd/system`
+8. Enable the service file with `sudo systemctl start wis_gunicorn && sudo systemctl enable wis_gunicorn`
+
+### Testing Backend
+
+##### Visual Search
+Change url and image location as required
+```
+ (echo -n '{"image": "'; base64 ~/Pictures/grp.jpg; echo '"}') |
+curl -H "Content-Type: application/json" -d @-  http://localhost:5000/visual_search_search
+```
+
+##### Text based queries
+Change url and query text as required
+```
+curl -X POST -F "query=who's the president of the us" http://127.0.0.1:5000/natural_language_query -vvv
+```
+
+# Technical References / Technical Acknowledgements
+
+- MediaPipe Graph: https://arxiv.org/abs/1906.08172
 - Facial recognition from: https://github.com/shubham0204/FaceRecognition_With_FaceNet_Android
+- Memory tools and database structure: https://github.com/stairs1/memory-expansion-tools
 
+# Authors / Contributors
 
-
-
-## Authors
-
-Cayden Pierce - [emexwearables.com](https://emexwearables.com)
+- Cayden Pierce - [emexwearables.com](https://emexwearables.com)
+- you could be here, please consider contributing!
 
 
 
