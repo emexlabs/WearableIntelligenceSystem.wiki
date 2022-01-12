@@ -23,10 +23,10 @@ Finally, if you upgrade the system in any way, **please** consider making a pull
 ### Abbreviations
 These abbreviations will be used _everywhere_, so read them twice.
 
-**WIS** - Wearable Intelligence System
+**WIS** - Wearable Intelligence System  
 **ASP** - Android Smart Phone  
 **ASG** - Android Smart Glasses  
-**GLBOX** - GNU/Linux 'Single Board Computer'/Laptop (just a regular old computer server)
+**GLBOX** - GNU/Linux 'Single Board Computer'/Laptop (just a regular old computer server)  
 
 ### Required Devices/Hardware + Abbreviations
 You'll need at two pieces of hardware to run the system:  
@@ -36,10 +36,10 @@ You'll need at two pieces of hardware to run the system:
 
 ##### Officially Supported Smart Glasses
 
-Vuzix Blade - Supported
-Nreal Light - In development
-Vuzix Shield - Coming Soon
-Epson Moverio BT200 - Previously supported, may still work
+Vuzix Blade - Supported  
+Nreal Light - In development  
+Vuzix Shield - Coming Soon  
+Epson Moverio BT200 - Previously supported, may still work  
 
 If you device isn't supported, [create an issue](https://github.com/emexlabs/WearableIntelligenceSystem/issues) and we may be able to support it.
 
@@ -68,8 +68,8 @@ Head on back to the [README Install section](https://github.com/emexlabs/Wearabl
 git clone git@github.com:emexlabs/WearableIntelligenceSystem.git #clone main repo
 git submodule update --init --recursive #clone submodules
 ```
-2. [Setup and build the ASG app with Android Studio]()
-3. [Setup and build the ASP app with Android Studio]()
+2. [Setup and build the ASG app with Android Studio](#build-and-install-asg)
+3. [Setup and build the ASP app with Android Studio](#build-and-install-asp)
 4. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
 ##### 3. Developer+ Install
@@ -79,15 +79,15 @@ git submodule update --init --recursive #clone submodules
 git clone git@github.com:emexlabs/WearableIntelligenceSystem.git #clone main repo
 git submodule update --init --recursive #clone submodules
 ```
-2. [Setup and build the ASG app with Android Studio]()
-3. [Setup and build the ASP app with Android Studio]()
+2. [Setup and build the ASG app with Android Studio](#build-and-install-asg)
+3. [Setup and build the ASP app with Android Studio](#build-and-install-asp)
 4. Modify the ASP application at `comms/RestServerComms.java` and change the variable `serverUrl` to point to your GLBOX domain name or public IP address.
-5. [Install and run the GLBOX]()
+5. [Install and run the GLBOX](#build-and-install-glbox)
 6. Start the ASG app on the ASG and the ASP app on the ASP, then follow the WiFi hotspot section in [README Install section](https://github.com/emexlabs/WearableIntelligenceSystem#Install) to get the system running.
 
 # Architecture
 
-For a number of reasons, the system is architected such that the ASG is treated as only an input/output device. The ASG receives human input and sensor input and sends all of that data immediately to the ASP. The ASP then processes and saves the data. Outputs from data processing (commands, insights, events, etc.) are then passed from the ASP to the ASG, and the ASG displays that info to the user. Thus, the ASG is running as little computation as possible. We hope one day to run all processing on the ASG, but due to computational, thermal, and power limitations, it's not reasonable to do yet.
+The system is architected such that the ASG is treated as only an input/output device. The ASG receives human input and sensor input and sends all of that data immediately to the ASP. The ASP then processes and saves the data. Outputs from data processing (commands, insights, events, etc.) are then passed from the ASP to the ASG, and the ASG displays that info to the user. Thus, the ASG is running as little computation as possible.
 
 There is also a cloud server. Due to data bandwidth limits (e.g. 2Gb/month ISP data plan) streaming video and audio all the time to a backend is not possible. The backend handles functionality that is best suited to run on the cloud (mostly third party API calls that require an external key) and will be expanded in the future to include a web interface.
 
@@ -107,6 +107,26 @@ Instead of calling functions directly, which requires passing many objects aroun
 `WearableAiAspService.java` - where connection to the ASG starts and all processing happens. This launches connections, moves data around, run processing and stays alive in the background.
 `ASGRepresentative.java` - a system that communicates with the ASG
 `GLBOXRepresentative.java` - a system that communicates with the GLBOX
+`comms/` - handle all communications like WiFi and Bluetooth
+`comms/AudioSystem.java` - handles decrypting encrypted audio
+`speechrecognition/` - handles transcribing speech
+`voicecommand/` - handle the voice command parsing and generating tasks
+`nlp/` - handles Natural language processing (NLP) tasks
+`facialrecognition/` - runs processsing and saving of facial recognition data
+`ui/` - all the ui interactive fragments are here
+`database/` - handles saving and recall of data
+`utils/` - a number of utils to support file saving, common functions, etc.
+
+##### ASG
+`MainActivity.java` - first class that is run on app launch, in charge of the UI and launching the `WearableAiAspService.java` background service
+`WearableAiAspService.java` - where connection to the ASP starts, and data is passed from the ASP to the ASG UI at `MainActivity.java`
+`comms/` - handle all communications like WiFi and Bluetooth
+`sensors/` - handle all sensors like Microphone, EEG, etc.
+`utils/` - a number of utils to support file saving, common functions, etc.
+
+##### GLBOX
+`main_webserver.py` - main system which runs the web server
+`api/` - all of the API endpoints
 
 ### Voice Commands
 
@@ -144,17 +164,7 @@ In case it wasn't clear - **all speech recognition runs locally, with no audio s
 
 This app runs on any Android 9+ smart phone. We recommend significant computing power for the ASP, something like a Snapdragon 855+ or better, and something that supports WiFi sharing.
 
-### Build
-`android_smart_phone/main/` is the main Android application. Open and run this in Android Studio
-
-mediapipe/ is the mobile/edge AIML system, which is a (stickied) fork of the Google MediaPipe library and Android example program. The holistic android app and holisitic graph have been extended to include a number of new neural networks and processes. 
-
-If you want to edit the application, go here: `main/`
-If you want to edit mediapipe library, go here: `mediapipe/`
-
-You can either use the officially released APK (on Github or <emexwearables.com>) or build your own locally after following the instructions in the main README.md and then the instruction below:
-
-### Install and build
+### Build and Install - ASP
 
 #### Main Application
 
@@ -198,7 +208,7 @@ Keras-VGG16-places365/ is the places365 system converted to a tensorflowlite mod
 
 This app runs on Android Smart Glasses (ASG). It's designed to be able to work on any pair of Android smart glasses. See [Officially Supported Smart Glasses](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/Home#Officially-Supported-Smart-Glasses) for officially supported hardware.
 
-### Build / Install / Setup
+### Build and Install - ASG
 
 `android_smart_glasses/main` is the main Android application to run on the ASG.
 
@@ -224,7 +234,7 @@ There are two main things:
 - `main_webserver.py` - the main web server which runs function for the mobile computer  
 - (DEPRECATED) `main_socket.py` - this is being deprecated, but it contains a lot of the fundamental system that we are moving to the web server
 
-### Install / Setup - GLBOX
+### Build and Install - GLBOX
 
 1. Clone this repo:
 ```
