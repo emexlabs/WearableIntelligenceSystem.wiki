@@ -1,5 +1,3 @@
-**THIS WIKI IS A WORK IN PROGRESS, SOME THINGS MENTIONED AREN'T YET TRUE OR IMPLEMENTED. PLEASE REFER TO THE README FOR NOW UNTIL THIS WARNING IS REMOVED**
-
 # Documentation
 
 Welcome to the WearableIntelligenceSystem (WIS) documentation wiki! Here, we provide an overview of what the system is, what it can do, how it works, how you can contribute, etc. If you're keen to start and just want a quick overview, go ahead and read the [Getting Started](https://github.com/emexlabs/WearableIntelligenceSystem/wiki/Home#Getting-Started) section below.
