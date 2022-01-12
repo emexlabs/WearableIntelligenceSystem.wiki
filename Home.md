@@ -224,7 +224,7 @@ This setup depends on your hardware. There is usually a similar method for all A
 1. Go to "Settings" -> "System" -> "About" -> "Device Info" -> (swipe forward ten times)
 2. Go to "Settings" -> "System" -> "Dev Options" -> "USB Debugging" -> (turn this on)
 
-# GLBOX - GNU/Linux Box
+# GLBOX - GNU Linux Box
 
 There is already a publicly acessable GLBOX running at https://wis.emexwearables.com/api. You only need to follow these steps if you want to use your own server.
 
